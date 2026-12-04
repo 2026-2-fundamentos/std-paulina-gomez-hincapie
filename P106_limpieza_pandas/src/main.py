@@ -184,6 +184,22 @@ def clean_discount_column(df):
     return df
 
 
+def clean_weight_column(df):
+    # Normaliza el peso a kilogramos: "50000 g" -> 50.0, "0.0050 ton" -> 5.0,
+    # "2,5 kg" -> 2.5. Los valores sin unidad se asumen en kg.
+    factors = {"g": 0.001, "kg": 1.0, "ton": 1000.0}
+
+    def convert_value(value):
+        if pd.isna(value):
+            return value
+        value = str(value).strip().lower().replace(",", ".")
+        number, _, unit = value.partition(" ")
+        return round(float(number) * factors.get(unit.strip() or "kg"), 4)
+
+    df["weight"] = df["weight"].map(convert_value)
+    return df
+
+
 def main():
     df = pd.read_csv(INPUT_FILE)
     df = clean_column_names(df)
@@ -193,6 +209,7 @@ def main():
     df = clean_purchase_date_column(df)
     df = clean_amount_column(df)
     df = clean_discount_column(df)
+    df = clean_weight_column(df)
     df.to_csv(OUTPUT_FILE, index=False)
 
 
